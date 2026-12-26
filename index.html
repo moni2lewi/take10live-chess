@@ -462,9 +462,9 @@
       });
 
       Promise.all([
-        loadScript('https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2'),
-        loadScript('https://cdnjs.' + 'https://cloudflare.com')
-      ]).then(() => {
+     loadScript('https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2'),
+     loadScript('https://cdnjs.' + 'https://cloudflare.com')
+   ]).then(() => {
         if (window.Chess) {
           chessEngine = new window.Chess();
           renderBoard();
