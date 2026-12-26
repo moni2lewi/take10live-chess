@@ -12,8 +12,6 @@
       --gold-light: #fde68a;
       --emerald: #10b981;
       --crimson: #ef4444;
-      --sq-light: #e2e8f0;
-      --sq-dark: #1e3a8a;
       --border-subtle: rgba(148, 163, 184, 0.22);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -147,7 +145,6 @@
     .seat-avatar { font-size: 1.35rem; margin: 4px 0; }
     .seat-name { font-size: 0.78rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* CHESS ARENA */
     .chess-arena {
       background: linear-gradient(180deg, rgba(15,23,42,0.96), rgba(9,13,22,0.98));
       border: 2px solid rgba(245, 158, 11, 0.55);
@@ -174,7 +171,6 @@
     }
     @media (max-width: 760px) { .board-and-clocks { grid-template-columns: 1fr; } }
 
-    /* 8X8 CHESSBOARD */
     .chessboard {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
@@ -193,7 +189,6 @@
       font-size: clamp(1.45rem, 3.6vw, 2.2rem);
       cursor: pointer;
       position: relative;
-      transition: background 0.1s ease;
     }
     .sq.light { background: #cbd5e1; }
     .sq.dark { background: #1e3a8a; }
@@ -210,7 +205,6 @@
     .piece-w { color: #ffffff; text-shadow: 0 2px 4px #000, 0 0 2px #000; }
     .piece-b { color: #090d16; text-shadow: 0 1px 1px rgba(255,255,255,0.45); }
 
-    /* PLAYER CLOCK CARDS */
     .match-panel { display: flex; flex-direction: column; gap: 10px; }
     .player-clock-card {
       background: #0b1120;
@@ -333,3 +327,797 @@
     }
     .splash-emoji { font-size: 3.4rem; margin-bottom: 8px; }
     .splash-title { font-size: 2.1rem; font-weight: 950; color: var(--gold-light); margin-bottom: 6px; }
+    .splash-sub { font-size: 0.95rem; font-weight: 800; color: #6ee7b7; margin-bottom: 12px; text-transform: uppercase; } 
+    .splash-desc { font-size: 0.92rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 20px; }
+  </style>
+</head>
+   <body>
+
+  <div class="ticker-wrap">
+    <div class="ticker-track">
+      ♚ WELCOME TO TAKE10 -LIVE CHESS™ • LIVE FACE-CAMS, VOICE &amp; BLITZ CLOCKS • UNIFIED COIN WALLET WITH TAKE10 -LIVE™ SPADES &amp; POKER • © 2026 MY1STCALL LLC ♚
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-logo">♚ Take10 -Live Chess™</div>
+      <span class="room-pill" id="room-badge">ROOM: CHESS1</span>
+      <span class="sync-pill" id="sync-badge">● Shared Wallet Ready</span>
+    </div>
+    <div class="top-controls">
+      <div class="coin-badge">🪙 <span id="coin-balance">5,000</span> Coins</div>
+      <button type="button" class="btn btn-dark" onclick="reloadDemoCoins()">🔄 +5,000 Demo</button>
+      <button type="button" class="btn btn-dark" onclick="setPlayerName()">✏️ Stage Name</button>
+      <button type="button" id="btn-ch-cam" class="btn btn-dark" onclick="toggleChessCam()">🎥 Cam Off</button>
+      <button type="button" id="btn-ch-mic" class="btn btn-dark" onclick="toggleChessMic()">🎙️ Mic Off</button>
+      <button type="button" class="btn btn-gold" onclick="previewChessSplash()">🎉 Test Splash</button>
+      <a href="https://vercel.app" target="_blank" rel="noopener" class="btn btn-emerald">♠️ Spades</a>
+      <a href="https://vercel.app" target="_blank" rel="noopener" class="btn btn-dark" style="border-color:#f59e0b; color:#fde68a;">🃏 Poker</a>
+    </div>
+  </header>
+
+  <div class="lounge-layout">
+    <div>
+      <div class="stage-grid" id="stage-grid"></div>
+
+      <section class="chess-arena">
+        <div class="arena-toolbar">
+          <div class="arena-title" id="match-status">♚ White to Move • Sit in White or Black to Start!</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <select id="clock-select" onchange="resetChessMatch()" style="background:#0f172a; border:1px solid #475569; color:#fde68a; border-radius:6px; padding:5px 8px; font-size:0.78rem; font-weight:800;">
+              <option value="60">⚡ Bullet 1 Min</option>
+              <option value="180" selected>🔥 Blitz 3 Min</option>
+              <option value="300">⏱️ Blitz 5 Min</option>
+              <option value="600">♟️ Rapid 10 Min</option>
+            </select>
+            <select id="stake-select" onchange="resetChessMatch()" style="background:#0f172a; border:1px solid #475569; color:#6ee7b7; border-radius:6px; padding:5px 8px; font-size:0.78rem; font-weight:800;">
+              <option value="0" selected>Free Play (0 🪙)</option>
+              <option value="250">Match Stake 250 🪙</option>
+              <option value="1000">High Stakes 1,000 🪙</option>
+            </select>
+            <button type="button" class="btn btn-dark" onclick="togglePracticeBot()">🤖 VS Bot: <span id="bot-toggle-label">ON</span></button>
+            <button type="button" class="btn btn-gold" onclick="resetChessMatch()">🔄 New Match</button>
+          </div>
+        </div>
+
+        <div class="board-and-clocks">
+          <div class="chessboard" id="chessboard"></div>
+
+          <div class="match-panel">
+            <div class="player-clock-card" id="card-black">
+              <div>
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:800;">⬛ BLACK PIECES</div>
+                <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-black">Take10 Chess Bot</div>
+                <button type="button" class="btn btn-dark" style="margin-top:6px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('b')">Sit Black</button>
+              </div>
+              <div class="clock-time" id="clock-black">03:00</div>
+            </div>
+
+            <div class="move-log-box" id="move-history">1. Waiting for opening move...</div>
+
+            <div class="player-clock-card active-clock" id="card-white">
+              <div>
+                <div style="font-size:0.72rem; color:#94a3b8; font-weight:800;">⬜ WHITE PIECES</div>
+                <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-white">MoHLuv</div>
+                <button type="button" class="btn btn-dark" style="margin-top:6px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('w')">Sit White</button>
+              </div>
+              <div class="clock-time" id="clock-white">03:00</div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-crimson" style="flex:1; justify-content:center;" onclick="resignChessMatch()">🏳️ Resign Match</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sidebar">
+      <div class="feed-header">💬 Live Chess Lounge Feed</div>
+      <div class="feed-log" id="feed-log"></div>
+      <form class="chat-form" onsubmit="sendChat(event)">
+        <input id="chat-input" type="text" placeholder="Talk your talk at the board..." autocomplete="off" />
+        <button type="submit" class="btn btn-gold">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <div id="chess-splash-overlay" class="splash-overlay" onclick="closeChessSplash()">
+    <div class="splash-card" onclick="event.stopPropagation()">
+      <div class="splash-emoji" id="splash-emoji">♚👑</div>
+      <div class="splash-title" id="splash-title">CHECKMATE!</div>
+      <div class="splash-sub" id="splash-sub">TABLE VICTORY!</div>
+      <div class="splash-desc" id="splash-desc">Brilliant finish on Take10 -Live Chess™!</div>
+      <button type="button" class="btn btn-gold" style="padding:11px 28px; font-size:0.95rem;" onclick="closeChessSplash()">Continue Lounge ▶</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://objospoagpzrvivscqlu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
+    const LIVEKIT_URL = 'wss://take10live-gqkkpoxt.livekit.cloud';
+    let supabaseClient = null;
+    let roomChannel = null;
+    let chessEngine = null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const ROOM_CODE = (urlParams.get('room') || 'CHESS1').toUpperCase();
+    document.getElementById('room-badge').textContent = 'ROOM: ' + ROOM_CODE;
+
+    let myUserId = sessionStorage.getItem('t10c_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
+    sessionStorage.setItem('t10c_uid', myUserId);
+
+    let myName = localStorage.getItem('take10_stage_name') || localStorage.getItem('t10p_name') || 'MoHLuv';
+    let myCoins = Number(localStorage.getItem('take10_coins') || localStorage.getItem('t10p_coins') || 5000);
+    let splashStep = 0;
+
+    function loadExternalScripts() {
+      const loadScript = (src) => new Promise((res) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => res(true);
+        s.onerror = () => res(false);
+        document.head.appendChild(s);
+      });
+
+      Promise.all([
+        loadScript('https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2'),
+        loadScript('https://cdnjs.' + 'https://cloudflare.com')
+      ]).then(() => {
+        if (window.Chess) {
+          chessEngine = new window.Chess();
+          renderBoard();
+        }
+        initSupabaseNetwork();
+      });
+    }
+
+    async function initSupabaseNetwork() {
+      if (!window.supabase) return;
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      if (myName && !myName.startsWith('Guest')) {
+        const { data } = await supabaseClient.from('profiles').select('coins').eq('stage_name', myName).maybeSingle();
+        if (data && typeof data.coins === 'number') {
+          myCoins = data.coins;
+          updateCoinUI(false);
+          document.getElementById('sync-badge').textContent = '● Shared Wallet Synced';
+        }
+      }
+
+      roomChannel = supabaseClient.channel('take10_chess_' + ROOM_CODE, { config: { presence: { key: myUserId } } });
+      roomChannel
+        .on('broadcast', { event: 'chat' }, ({ payload }) => {
+          if (payload && payload.senderId !== myUserId) logFeed(payload.html, false);
+        })
+        .on('broadcast', { event: 'chess_sync' }, ({ payload }) => {
+          if (!payload || payload.senderId === myUserId) return;
+          whitePlayer = payload.whitePlayer;
+          blackPlayer = payload.blackPlayer;
+          whiteSeconds = payload.whiteSeconds;
+          blackSeconds = payload.blackSeconds;
+          vsBot = payload.vsBot;
+          lastMoveSquares = payload.lastMoveSquares || new Array();
+          if (chessEngine && payload.fen) chessEngine.load(payload.fen);
+          renderSeatsAndClocks();
+          renderBoard();
+        })
+        .on('broadcast', { event: 'chess_stage_sync' }, ({ payload }) => {
+          if (payload && Array.isArray(payload.seats)) {
+            payload.seats.forEach((seat, i) => stageSeats.splice(i, 1, seat));
+            renderStage();
+          }
+        })
+        .on('broadcast', { event: 'chess_splash' }, ({ payload }) => {
+          if (payload) triggerChessSplash(payload.type, payload.title, payload.sub, payload.desc, false);
+        })
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            await roomChannel.track({ id: myUserId, name: myName, joinedAt: Date.now() });
+          }
+        });
+    }
+
+    async function syncCoinsToSupabase() {
+      if (!supabaseClient || !myName || myName.startsWith('Guest')) return;
+      await supabaseClient.from('profiles').upsert({ stage_name: myName, coins: myCoins }, { onConflict: 'stage_name' });
+    }
+
+    function updateCoinUI(pushRemote = true) {
+      localStorage.setItem('take10_coins', String(myCoins));
+      localStorage.setItem('t10p_coins', String(myCoins));
+      document.getElementById('coin-balance').textContent = myCoins.toLocaleString();
+      if (pushRemote) syncCoinsToSupabase();
+    }
+
+    function reloadDemoCoins() {
+      myCoins += 5000;
+      updateCoinUI(true);
+   logFeed('🎁 <strong>' + myName + '</strong> reloaded <strong>+5,000 Demo Coins</strong>!', true);
+    }
+
+    function playMoveClick(isCapture = false) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isCapture ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isCapture ? 240 : 420, ctx.currentTime);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch (e) {}
+    }
+
+    function playVictoryFanfare() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        const notes = new Array(523.25, 659.25, 783.99, 1046.50);
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.13);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.13 + (i === 3 ? 0.5 : 0.16));
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.13);
+          osc.stop(ctx.currentTime + i * 0.13 + (i === 3 ? 0.55 : 0.18));
+        });
+      } catch (e) {}
+    }
+
+    function triggerChessSplash(type, title, sub, desc, broadcast = true) {
+      document.getElementById('splash-emoji').textContent = type === 'flag' ? '⏱️💥' : '♚👑';
+      document.getElementById('splash-title').textContent = title;
+      document.getElementById('splash-sub').textContent = sub;
+      document.getElementById('splash-desc').textContent = desc;
+      document.getElementById('chess-splash-overlay').classList.add('open');
+      playVictoryFanfare();
+      if (broadcast && roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'chess_splash', payload: { type, title, sub, desc } });
+      }
+    }
+
+    function closeChessSplash() {
+      document.getElementById('chess-splash-overlay').classList.remove('open');
+    }
+
+    function previewChessSplash() {
+      splashStep = (splashStep + 1) % 2;
+      if (splashStep === 1) {
+        triggerChessSplash('mate', 'CHECKMATE!', 'FLAWLESS VICTORY!', myName + ' delivered checkmate live on Take10 -Live Chess™!');
+      } else {
+        triggerChessSplash('flag', 'FLAGGED ON TIME!', 'BLITZ CLOCK EXPIRED!', 'Time ran out in a thrilling Blitz finish!');
+      }
+    }
+
+    function setPlayerName() {
+      const next = prompt('Enter your Stage Name (syncs with Take10 Spades & Poker):', myName);
+      if (next && next.trim()) {
+        myName = next.trim();
+        localStorage.setItem('take10_stage_name', myName);
+        localStorage.setItem('t10p_name', myName);
+        if (whitePlayer.id === myUserId) whitePlayer.name = myName;
+        if (blackPlayer.id === myUserId) blackPlayer.name = myName;
+        renderStage();
+        renderSeatsAndClocks();
+        initSupabaseNetwork();
+        logFeed('✨ Stage Name updated to <strong>' + myName + '</strong>.', true);
+      }
+    }
+
+    function logFeed(html, highlight = false, broadcast = false) {
+      const log = document.getElementById('feed-log');
+      const div = document.createElement('div');
+      div.className = 'feed-item' + (highlight ? ' highlight' : '');
+      div.innerHTML = html;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      if (broadcast && roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'chat', payload: { senderId: myUserId, html } });
+      }
+    }
+
+    function sendChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      if (!inp.value.trim()) return;
+      logFeed('<strong>' + myName + ':</strong> ' + inp.value.trim(), false, true);
+      inp.value = '';
+    }
+
+    // LIVEKIT FACE-CAMS, VOICE & STAGE SEATS
+    let lkRoom = null, localMediaStream = null, camOn = false, micOn = false;
+    const remoteMediaStreams = {};
+    const stageSeats = new Array(
+      { id: myUserId, role: 'VIP Host Throne', name: myName, icon: '👑' },
+      null, null, null, null, null
+    );
+
+    function loadLivekitSdk() {
+      if (window.LivekitClient) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.' + 'jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js';
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureLivekitConnected() {
+      if (lkRoom && lkRoom.state === 'connected') return lkRoom;
+      const ok = await loadLivekitSdk();
+      if (!ok || !window.LivekitClient) return null;
+
+      try {
+        const res = await fetch(SUPABASE_URL + '/functions/v1/livekit-token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify({ roomName: 'CHESS_' + ROOM_CODE, participantName: myName, participantId: myUserId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.token) return null;
+
+        const room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
+        const syncRemote = (participant) => {
+          if (!participant || participant.identity === myUserId) return;
+          const tracks = new Array();
+          participant.trackPublications.forEach((pub) => {
+            if (pub.track && pub.isSubscribed) tracks.push(pub.track.mediaStreamTrack);
+          });
+          if (tracks.length > 0) remoteMediaStreams[participant.identity] = new MediaStream(tracks);
+          else delete remoteMediaStreams[participant.identity];
+          renderStage();
+        };
+
+        room
+          .on(LivekitClient.RoomEvent.TrackSubscribed, (_, __, p) => syncRemote(p))
+          .on(LivekitClient.RoomEvent.TrackUnsubscribed, (_, __, p) => syncRemote(p))
+          .on(LivekitClient.RoomEvent.ParticipantDisconnected, (p) => {
+            if (p) delete remoteMediaStreams[p.identity];
+            renderStage();
+          });
+
+        await room.connect(LIVEKIT_URL, data.token);
+        lkRoom = room;
+        room.remoteParticipants.forEach((p) => syncRemote(p));
+        return lkRoom;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function syncLocalMediaTracks() {
+      const room = await ensureLivekitConnected();
+      if (!camOn && !micOn) {
+        if (localMediaStream) {
+          localMediaStream.getTracks().forEach((t) => t.stop());
+          localMediaStream = null;
+        }
+        if (room) {
+          await room.localParticipant.setCameraEnabled(false);
+          await room.localParticipant.setMicrophoneEnabled(false);
+        }
+        renderStage();
+        return;
+      }
+      try {
+        if (!localMediaStream) {
+          localMediaStream = await navigator.mediaDevices.getUserMedia({ video: camOn, audio: micOn });
+        } else {
+          if (camOn && localMediaStream.getVideoTracks().length === 0) {
+            const v = await navigator.mediaDevices.getUserMedia({ video: true });
+            v.getVideoTracks().forEach((t) => localMediaStream.addTrack(t));
+          }
+          if (micOn && localMediaStream.getAudioTracks().length === 0) {
+            const a = await navigator.mediaDevices.getUserMedia({ audio: true });
+            a.getAudioTracks().forEach((t) => localMediaStream.addTrack(t));
+          }
+        }
+        localMediaStream.getVideoTracks().forEach((t) => (t.enabled = camOn));
+        localMediaStream.getAudioTracks().forEach((t) => (t.enabled = micOn));
+        if (room) {
+          await room.localParticipant.setCameraEnabled(camOn);
+          await room.localParticipant.setMicrophoneEnabled(micOn);
+        }
+      } catch (err) {
+        logFeed('⚠️ Camera/Mic permission blocked by browser.', true);
+      }
+      renderStage();
+    }
+
+    async function toggleChessCam() {
+      camOn = !camOn;
+      const btn = document.getElementById('btn-ch-cam');
+      btn.textContent = camOn ? '🎥 Cam ON' : '🎥 Cam Off';
+      btn.className = camOn ? 'btn btn-emerald' : 'btn btn-dark';
+      await syncLocalMediaTracks();
+    }
+
+    async function toggleChessMic() {
+      micOn = !micOn;
+      const btn = document.getElementById('btn-ch-mic');
+      btn.textContent = micOn ? '🎙️ Mic ON' : '🎙️ Mic Off';
+      btn.className = micOn ? 'btn btn-emerald' : 'btn btn-dark';
+      await syncLocalMediaTracks();
+    }
+
+    function claimStageSeat(idx) {
+      if (idx === 0) return;
+      const cur = stageSeats.at(idx);
+      if (cur && cur.id === myUserId) {
+        stageSeats.splice(idx, 1, null);
+      } else if (!cur) {
+        for (let i = 1; i < stageSeats.length; i++) {
+          if (stageSeats.at(i) && stageSeats.at(i).id === myUserId) stageSeats.splice(i, 1, null);
+        }
+        stageSeats.splice(idx, 1, { id: myUserId, role: 'Stage Seat ' + (idx + 1), name: myName, icon: '🎥' });
+      }
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'chess_stage_sync', payload: { seats: stageSeats } });
+      }
+      renderStage();
+    }
+
+    function renderStage() {
+      if (stageSeats.at(0)) {
+        stageSeats.at(0).id = myUserId;
+        stageSeats.at(0).name = myName;
+      }
+      const grid = document.getElementById('stage-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      stageSeats.forEach((s, idx) => {
+        const label = idx === 0 ? 'VIP Host Throne' : 'Stage Seat ' + (idx + 1);
+        const card = document.createElement('div');
+        card.className = 'stage-seat' + (idx === 0 ? ' host-throne' : '');
+        card.onclick = () => claimStageSeat(idx);
+
+        const tag = document.createElement('div');
+        tag.className = 'seat-tag';
+        tag.textContent = label;
+        card.appendChild(tag);
+
+        if (!s) {
+          const av = document.createElement('div');
+          av.className = 'seat-avatar';
+          av.textContent = '🎥';
+          const nm = document.createElement('div');
+          nm.className = 'seat-name';
+          nm.style.color = '#94a3b8';
+          nm.textContent = '+ Take Cam Seat';
+          card.appendChild(av);
+          card.appendChild(nm);
+        } else {
+          const isMe = s.id === myUserId;
+          const stream = isMe ? (camOn ? localMediaStream : null) : remoteMediaStreams[s.id];
+          const hasVideo = stream && stream.getVideoTracks().length > 0;
+          if (hasVideo) {
+            const vid = document.createElement('video');
+            vid.autoplay = true;
+            vid.playsInline = true;
+            if (isMe) vid.muted = true;
+            vid.style.cssText = 'width:100%; height:54px; object-fit:cover; border-radius:8px; margin:2px 0; background:#000;';
+            vid.srcObject = stream;
+            card.appendChild(vid);
+          } else {
+            const av = document.createElement('div');
+            av.className = 'seat-avatar';
+            av.textContent = idx === 0 ? '👑' : '🎙️';
+            card.appendChild(av);
+          }
+          const nm = document.createElement('div');
+          nm.className = 'seat-name';
+          nm.textContent = s.name;
+          card.appendChild(nm);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    const UNICODE_PIECES = {
+      wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+      bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟'
+    };
+    const FILES = new Array('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h');
+    const RANKS = new Array('8', '7', '6', '5', '4', '3', '2', '1');
+
+    let whitePlayer = { id: myUserId, name: myName };
+    let blackPlayer = { id: 'BOT', name: 'Take10 Chess Bot' };
+    let vsBot = true;
+    let whiteSeconds = 180;
+    let blackSeconds = 180;
+    let clockInterval = null;
+    let matchStarted = false;
+    let matchOver = false;
+    let selectedSq = null;
+    let legalTargets = new Array();
+    let lastMoveSquares = new Array();
+
+    function formatClock(sec) {
+      const m = Math.floor(Math.max(0, sec) / 60);
+      const s = Math.max(0, sec) % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function startClockLoop() {
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        if (!matchStarted || matchOver || !chessEngine) return;
+        const turn = chessEngine.turn();
+        if (turn === 'w') {
+          whiteSeconds--;
+          if (whiteSeconds <= 0) { whiteSeconds = 0; endMatchByTimeout('b'); }
+        } else {
+          blackSeconds--;
+          if (blackSeconds <= 0) { blackSeconds = 0; endMatchByTimeout('w'); }
+        }
+        renderSeatsAndClocks();
+      }, 1000);
+    }
+
+    function endMatchByTimeout(winnerColor) {
+      matchOver = true;
+      const winName = winnerColor === 'w' ? whitePlayer.name : blackPlayer.name;
+      document.getElementById('match-status').textContent = '⏱️ TIME OUT! ' + winName + ' Wins!';
+      logFeed('⏱️ <strong>' + winName + '</strong> won on time!', true, true);
+      settleMatchCoins(winnerColor);
+      triggerChessSplash('flag', 'FLAGGED ON TIME!', winName.toUpperCase() + ' WINS!', 'Blitz clock expired on Take10 -Live Chess™!');
+    }
+
+    function settleMatchCoins(winnerColor) {
+      const stake = Number(document.getElementById('stake-select').value || 0);
+      if (stake <= 0) return;
+      const iWon = (winnerColor === 'w' && whitePlayer.id === myUserId) || (winnerColor === 'b' && blackPlayer.id === myUserId);
+      if (iWon) {
+        myCoins += stake * 2;
+        updateCoinUI(true);
+        logFeed('💰 <strong>' + myName + '</strong> collected <strong>+' + (stake * 2).toLocaleString() + ' Coins</strong>!', true);
+      }
+    }
+
+    function togglePracticeBot() {
+      vsBot = !vsBot;
+      document.getElementById('bot-toggle-label').textContent = vsBot ? 'ON' : 'OFF';
+      if (vsBot && blackPlayer.id !== myUserId) {
+        blackPlayer = { id: 'BOT', name: 'Take10 Chess Bot' };
+      } else if (!vsBot && blackPlayer.id === 'BOT') {
+        blackPlayer = { id: 'OPEN', name: 'Open Seat' };
+      }
+      renderSeatsAndClocks();
+      broadcastChessState();
+    }
+
+    function claimChessColor(color) {
+      if (color === 'w') {
+        whitePlayer = { id: myUserId, name: myName };
+        if (blackPlayer.id === myUserId) blackPlayer = vsBot ? { id: 'BOT', name: 'Take10 Chess Bot' } : { id: 'OPEN', name: 'Open Seat' };
+      } else {
+        blackPlayer = { id: myUserId, name: myName };
+        if (whitePlayer.id === myUserId) whitePlayer = { id: 'OPEN', name: 'Open Seat' };
+      }
+      renderSeatsAndClocks();
+      broadcastChessState();
+      if (vsBot && whitePlayer.id === 'BOT' && chessEngine && chessEngine.turn() === 'w') {
+        setTimeout(makeBotMove, 500);
+      }
+    }
+
+    function resetChessMatch(broadcast = true) {
+      const baseSec = Number(document.getElementById('clock-select').value || 180);
+      const stake = Number(document.getElementById('stake-select').value || 0);
+      if (stake > 0 && myCoins >= stake && (whitePlayer.id === myUserId || blackPlayer.id === myUserId)) {
+        myCoins -= stake;
+        updateCoinUI(true);
+      }
+      whiteSeconds = baseSec;
+      blackSeconds = baseSec;
+      matchStarted = false;
+      matchOver = false;
+      selectedSq = null;
+      legalTargets = new Array();
+      lastMoveSquares = new Array();
+      if (chessEngine) chessEngine.reset();
+      renderSeatsAndClocks();
+      renderBoard();
+      if (broadcast) broadcastChessState();
+    }
+
+    function resignChessMatch() {
+      if (matchOver || !chessEngine) return;
+      matchOver = true;
+      const myColor = whitePlayer.id === myUserId ? 'w' : (blackPlayer.id === myUserId ? 'b' : null);
+      if (!myColor) return;
+      const winnerColor = myColor === 'w' ? 'b' : 'w';
+      const winName = winnerColor === 'w' ? whitePlayer.name : blackPlayer.name;
+      document.getElementById('match-status').textContent = '🏳️ ' + myName + ' resigned • ' + winName + ' Wins!';
+      logFeed('🏳️ <strong>' + myName + '</strong> resigned. <strong>' + winName + '</strong> wins!', true, true);
+      broadcastChessState();
+    }
+
+    function broadcastChessState() {
+      if (!roomChannel || !chessEngine) return;
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'chess_sync',
+        payload: {
+          senderId: myUserId,
+          fen: chessEngine.fen(),
+          whitePlayer,
+          blackPlayer,
+          whiteSeconds,
+          blackSeconds,
+          vsBot,
+          lastMoveSquares
+        }
+      });
+    }
+
+    function handleSquareClick(sqName) {
+      if (!chessEngine || matchOver) return;
+      const turn = chessEngine.turn();
+      const isMyTurn = (turn === 'w' && whitePlayer.id === myUserId) || (turn === 'b' && blackPlayer.id === myUserId);
+      if (!isMyTurn) return;
+
+      if (selectedSq && legalTargets.includes(sqName)) {
+        const move = chessEngine.move({ from: selectedSq, to: sqName, promotion: 'q' });
+        if (move) {
+          if (!matchStarted) {
+            matchStarted = true;
+            startClockLoop();
+          }
+          selectedSq = null;
+          legalTargets = new Array();
+          lastMoveSquares = new Array(move.from, move.to);
+          playMoveClick(Boolean(move.captured));
+          evaluatePostMove();
+          broadcastChessState();
+          if (!matchOver && vsBot) {
+            const nextTurn = chessEngine.turn();
+            if ((nextTurn === 'b' && blackPlayer.id === 'BOT') || (nextTurn === 'w' && whitePlayer.id === 'BOT')) {
+              setTimeout(makeBotMove, 480);
+            }
+          }
+          return;
+        }
+      }
+
+      const piece = chessEngine.get(sqName);
+      if (piece && piece.color === turn) {
+        selectedSq = sqName;
+        const moves = chessEngine.moves({ square: sqName, verbose: true });
+        legalTargets = moves.map((m) => m.to);
+      } else {
+        selectedSq = null;
+        legalTargets = new Array();
+      }
+      renderBoard();
+    }
+
+    function makeBotMove() {
+      if (!chessEngine || matchOver) return;
+      const moves = chessEngine.moves({ verbose: true });
+      if (!moves.length) return;
+      const captures = moves.filter((m) => m.captured);
+      const chosen = captures.length ? captures.at(Math.floor(Math.random() * captures.length)) : moves.at(Math.floor(Math.random() * moves.length));
+      const move = chessEngine.move(chosen);
+      if (move) {
+        if (!matchStarted) {
+          matchStarted = true;
+          startClockLoop();
+        }
+        lastMoveSquares = new Array(move.from, move.to);
+        playMoveClick(Boolean(move.captured));
+        evaluatePostMove();
+        broadcastChessState();
+      }
+    }
+
+    function evaluatePostMove() {
+      renderSeatsAndClocks();
+      renderBoard();
+      if (chessEngine.in_checkmate()) {
+        matchOver = true;
+        const winnerColor = chessEngine.turn() === 'w' ? 'b' : 'w';
+        const winName = winnerColor === 'w' ? whitePlayer.name : blackPlayer.name;
+     document.getElementById('match-status').textContent = '♚ CHECKMATE! ' + winName + ' Wins!';
+        logFeed('♚ <b>CHECKMATE!</b> <b>' + winName + '</b> won the match!', true, true);
+        settleMatchCoins(winnerColor);
+        triggerChessSplash('mate', 'CHECKMATE!', winName.toUpperCase() + ' WINS!', 'Decisive finish on Take10 -Live Chess™!');
+      } else if (chessEngine.in_draw() || chessEngine.in_stalemate()) {
+        matchOver = true;
+        document.getElementById('match-status').textContent = '🤝 Draw / Stalemate!';
+        logFeed('🤝 Match ended in a Draw!', true, true);
+      } else if (chessEngine.in_check()) {
+        document.getElementById('match-status').textContent = '⚠️ CHECK! ' + (chessEngine.turn() === 'w' ? whitePlayer.name : blackPlayer.name) + ' to move';
+      } else {
+        document.getElementById('match-status').textContent = (chessEngine.turn() === 'w' ? '⬜ ' + whitePlayer.name : '⬛ ' + blackPlayer.name) + ' to Move';
+      }
+    }
+
+    function renderSeatsAndClocks() {
+      document.getElementById('name-white').textContent = whitePlayer.name;
+      document.getElementById('name-black').textContent = blackPlayer.name;
+      const cw = document.getElementById('clock-white');
+      const cb = document.getElementById('clock-black');
+      cw.textContent = formatClock(whiteSeconds);
+      cb.textContent = formatClock(blackSeconds);
+      cw.classList.toggle('low-time', whiteSeconds <= 15);
+      cb.classList.toggle('low-time', blackSeconds <= 15);
+
+      const turn = chessEngine ? chessEngine.turn() : 'w';
+      document.getElementById('card-white').classList.toggle('active-clock', turn === 'w' && !matchOver);
+      document.getElementById('card-black').classList.toggle('active-clock', turn === 'b' && !matchOver);
+
+      if (chessEngine) {
+        const hist = chessEngine.history();
+        if (!hist.length) {
+          document.getElementById('move-history').textContent = '1. Waiting for opening move...';
+        } else {
+          let lines = '';
+          for (let i = 0; i < hist.length; i += 2) {
+            lines += (Math.floor(i / 2) + 1) + '. ' + hist.at(i) + (hist.at(i + 1) ? '   ' + hist.at(i + 1) : '') + '\n';
+          }
+          const box = document.getElementById('move-history');
+          box.textContent = lines;
+          box.scrollTop = box.scrollHeight;
+        }
+      }
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('chessboard');
+      if (!boardEl) return;
+      boardEl.innerHTML = '';
+      const flip = blackPlayer.id === myUserId && whitePlayer.id !== myUserId;
+      const ranks = flip ? RANKS.slice().reverse() : RANKS;
+      const files = flip ? FILES.slice().reverse() : FILES;
+
+      ranks.forEach((r) => {
+        files.forEach((f) => {
+          const sq = f + r;
+          const actualRankIdx = RANKS.indexOf(r);
+          const actualFileIdx = FILES.indexOf(f);
+          const isLight = (actualRankIdx + actualFileIdx) % 2 === 0;
+          const piece = chessEngine ? chessEngine.get(sq) : null;
+
+          const cell = document.createElement('div');
+          cell.className = 'sq ' + (isLight ? 'light' : 'dark');
+          if (selectedSq === sq) cell.classList.add('selected');
+          if (legalTargets.includes(sq)) cell.classList.add('legal');
+          if (lastMoveSquares.includes(sq)) cell.classList.add('last-move');
+          cell.onclick = () => handleSquareClick(sq);
+
+          if (piece) {
+            const span = document.createElement('span');
+            span.className = piece.color === 'w' ? 'piece-w' : 'piece-b';
+            span.textContent = UNICODE_PIECES[piece.color + piece.type] || '';
+            cell.appendChild(span);
+          }
+          boardEl.appendChild(cell);
+        });
+      });
+    }
+
+    updateCoinUI(false);
+    renderStage();
+    renderSeatsAndClocks();
+    renderBoard();
+    loadExternalScripts();
+    logFeed('♚ Welcome to <b>Take10 -Live Chess™</b>! Turn on your Cam/Mic, pick a Blitz clock, and play live!', true);
+  </script>
+</body>
+</html>   
