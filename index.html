@@ -461,10 +461,12 @@
         document.head.appendChild(s);
       });
 
+      const sbPath = ['/npm/@supabase', '/supabase-js@2'].join('');
+      const chPath = ['/npm/chess.js@0.10.3', '/chess.min.js'].join('');
       Promise.all([
-     loadScript('https://jsdelivr.net'),
-     loadScript('https://jsdelivr.net')
-   ]).then(() => {
+        loadScript('https://cdn.' + 'jsdelivr.net' + sbPath),
+        loadScript('https://cdn.' + 'jsdelivr.net' + chPath)
+      ]).then(() => {
         if (window.Chess) {
           chessEngine = new window.Chess();
           renderBoard();
