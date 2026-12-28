@@ -344,7 +344,7 @@
   <header>
     <div class="brand">
       <div class="brand-logo">♚ Take10 -Live Chess™</div>
-      <span class="room-pill" id="room-badge">ROOM: CHESS1</span>
+      <button type="button" class="room-pill" id="room-badge" onclick="switchChessRoom()" style="cursor:pointer;" title="Click to switch rooms">🚪 ROOM: CHESS1</button>
       <span class="sync-pill" id="sync-badge">● Shared Wallet Ready</span>
     </div>
     <div class="top-controls">
@@ -365,7 +365,11 @@
 
       <section class="chess-arena">
         <div class="arena-toolbar">
-          <div class="arena-title" id="match-status">♚ White to Move • Sit in White or Black to Start!</div>
+          <div class="arena-title" id="match-status">♚ White to Move • Sit in White or Black to Start!</div> 
+          <div style="display:flex; gap:6px;">
+  <button type="button" id="tab-chess" class="btn btn-gold" onclick="switchBoardMode('chess')">♚ Chess</button>
+  <button type="button" id="tab-checkers" class="btn btn-dark" onclick="switchBoardMode('checkers')">🔴 Checkers</button>
+</div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
             <select id="clock-select" onchange="resetChessMatch()" style="background:#0f172a; border:1px solid #475569; color:#fde68a; border-radius:6px; padding:5px 8px; font-size:0.78rem; font-weight:800;">
               <option value="60">⚡ Bullet 1 Min</option>
@@ -388,10 +392,13 @@
 
           <div class="match-panel">
             <div class="player-clock-card" id="card-black">
-              <div>
-                <div style="font-size:0.72rem; color:#94a3b8; font-weight:800;">⬛ BLACK PIECES</div>
-                <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-black">Take10 Chess Bot</div>
-                <button type="button" class="btn btn-dark" style="margin-top:6px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('b')">Sit Black</button>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div id="cam-box-black" style="width:68px; height:52px; background:#060913; border:1px solid #475569; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:1.3rem;">⬛</div>
+                <div>
+                  <div style="font-size:0.72rem; color:#94a3b8; font-weight:800;">⬛ BLACK / TOP</div>
+                  <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-black">Take10 Chess Bot</div>
+                  <button type="button" class="btn btn-dark" style="margin-top:4px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('b')">Sit Black</button>
+                </div>
               </div>
               <div class="clock-time" id="clock-black">03:00</div>
             </div>
@@ -399,10 +406,13 @@
             <div class="move-log-box" id="move-history">1. Waiting for opening move...</div>
 
             <div class="player-clock-card active-clock" id="card-white">
-              <div>
-                <div style="font-size:0.72rem; color:#94a3b8; font-weight:800;">⬜ WHITE PIECES</div>
-                <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-white">MoHLuv</div>
-                <button type="button" class="btn btn-dark" style="margin-top:6px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('w')">Sit White</button>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div id="cam-box-white" style="width:68px; height:52px; background:#060913; border:1px solid #f59e0b; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:1.3rem;">⬜</div>
+                <div>
+                  <div style="font-size:0.72rem; color:#fde68a; font-weight:800;">⬜ WHITE / RED</div>
+                  <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-white">MoHLuv</div>
+                  <button type="button" class="btn btn-dark" style="margin-top:4px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('w')">Sit White</button>
+                </div>
               </div>
               <div class="clock-time" id="clock-white">03:00</div>
             </div>
