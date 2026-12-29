@@ -1125,7 +1125,258 @@
         });
       });
     }
+    // ==========================================
+    // 5. ROOM SWITCHER, FACE-TO-FACE CAMS & CHECKERS
+    // ==========================================
+    document.getElementById('room-badge').textContent = '🚪 ROOM: ' + ROOM_CODE;
 
+    function switchChessRoom() {
+      const next = prompt('Enter Room Code to switch (e.g. CHESS1, VIP1, TAKE10):', ROOM_CODE);
+      if (next && next.trim()) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', next.trim().toUpperCase());
+        window.location.href = url.toString();
+      }
+    }
+
+    function updateFaceToFaceCams() {
+      const pairs = [
+        { player: whitePlayer, boxId: 'cam-box-white', fallback: '⬜' },
+        { player: blackPlayer, boxId: 'cam-box-black', fallback: '⬛' }
+      ];
+      pairs.forEach(({ player, boxId, fallback }) => {
+        const box = document.getElementById(boxId);
+        if (!box) return;
+        const isMe = player && player.id === myUserId;
+        const stream = isMe ? (camOn ? localMediaStream : null) : (player ? remoteMediaStreams[player.id] : null);
+        const hasVideo = stream && stream.getVideoTracks().length > 0;
+        if (hasVideo) {
+          let vid = box.querySelector('video');
+          if (!vid) {
+            box.innerHTML = '';
+            vid = document.createElement('video');
+            vid.autoplay = true;
+            vid.playsInline = true;
+            vid.setAttribute('webkit-playsinline', 'true');
+            vid.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+            box.appendChild(vid);
+          }
+          vid.muted = isMe;
+          if (vid.srcObject !== stream) vid.srcObject = stream;
+        } else {
+          box.innerHTML = player && player.id === 'BOT' ? '🤖' : fallback;
+        }
+      });
+    }
+
+    const origRenderStage = renderStage;
+    renderStage = function() {
+      origRenderStage();
+      updateFaceToFaceCams();
+    };
+
+    const origRenderSeatsAndClocks = renderSeatsAndClocks;
+    renderSeatsAndClocks = function() {
+      origRenderSeatsAndClocks();
+      updateFaceToFaceCams();
+    };
+
+    // CHECKERS ENGINE
+    let boardMode = 'chess';
+    let ckBoard = [];
+    let ckTurn = 'w';
+    let ckMustJumpFrom = null;
+
+    function switchBoardMode(mode) {
+      boardMode = mode;
+      document.getElementById('tab-chess').className = mode === 'chess' ? 'btn btn-gold' : 'btn btn-dark';
+      document.getElementById('tab-checkers').className = mode === 'checkers' ? 'btn btn-gold' : 'btn btn-dark';
+      resetChessMatch(true);
+    }
+
+    function initCheckersBoard() {
+      ckBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) {
+            if (r < 3) ckBoard[r][c] = { color: 'b', king: false };
+            else if (r > 4) ckBoard[r][c] = { color: 'w', king: false };
+          }
+        }
+      }
+      ckTurn = 'w';
+      ckMustJumpFrom = null;
+    }
+
+    function sqToRC(sq) { return { r: 8 - Number(sq[1]), c: FILES.indexOf(sq[0]) }; }
+    function rcToSq(r, c) { return FILES[c] + String(8 - r); }
+
+    function getCheckersPieceMoves(r, c, jumpsOnly = false) {
+      const p = ckBoard[r]?.[c];
+      if (!p) return [];
+      const dirs = p.king ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : (p.color === 'w' ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+      const jumps = [], steps = [];
+      for (const [dr, dc] of dirs) {
+        const mr = r + dr, mc = c + dc, jr = r + dr * 2, jc = c + dc * 2;
+        if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8) {
+          const mid = ckBoard[mr]?.[mc];
+          if (mid && mid.color !== p.color && !ckBoard[jr][jc]) {
+            jumps.push({ from: rcToSq(r, c), to: rcToSq(jr, jc), capR: mr, capC: mc, isJump: true });
+          }
+        }
+        if (!jumpsOnly && mr >= 0 && mr < 8 && mc >= 0 && mc < 8 && !ckBoard[mr][mc]) {
+          steps.push({ from: rcToSq(r, c), to: rcToSq(mr, mc), isJump: false });
+        }
+      }
+      return jumps.length ? jumps : (jumpsOnly ? [] : steps);
+    }
+
+    function getAllLegalCheckersMoves(color) {
+      if (ckMustJumpFrom) {
+        const { r, c } = sqToRC(ckMustJumpFrom);
+        return getCheckersPieceMoves(r, c, true);
+      }
+      const allJumps = [], allSteps = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (ckBoard[r][c]?.color === color) {
+            getCheckersPieceMoves(r, c, false).forEach((m) => (m.isJump ? allJumps.push(m) : allSteps.push(m)));
+          }
+        }
+      }
+      return allJumps.length ? allJumps : allSteps;
+    }
+
+    const origResetChessMatch = resetChessMatch;
+    resetChessMatch = function(broadcast = true) {
+      if (boardMode === 'checkers') {
+        const baseSec = Number(document.getElementById('clock-select').value || 180);
+        const stake = Number(document.getElementById('stake-select').value || 0);
+        if (stake > 0 && myCoins >= stake && (whitePlayer.id === myUserId || blackPlayer.id === myUserId)) {
+          myCoins -= stake;
+          updateCoinUI(true);
+        }
+        whiteSeconds = baseSec;
+        blackSeconds = baseSec;
+        matchStarted = false;
+        matchOver = false;
+        selectedSq = null;
+        legalTargets = [];
+        lastMoveSquares = [];
+        initCheckersBoard();
+        document.getElementById('match-status').textContent = '🔴 ' + whitePlayer.name + ' (Red) to Move';
+        document.getElementById('move-history').textContent = '1. Checkers match ready — Red moves first!';
+        renderSeatsAndClocks();
+        renderBoard();
+        if (broadcast) broadcastChessState();
+        return;
+      }
+      origResetChessMatch(broadcast);
+    };
+
+    const origHandleSquareClick = handleSquareClick;
+    handleSquareClick = function(sqName) {
+      if (boardMode !== 'checkers') return origHandleSquareClick(sqName);
+      if (matchOver) return;
+      const isMyTurn = (ckTurn === 'w' && whitePlayer.id === myUserId) || (ckTurn === 'b' && blackPlayer.id === myUserId);
+      if (!isMyTurn) return;
+
+      const legalMoves = getAllLegalCheckersMoves(ckTurn);
+      if (selectedSq && legalTargets.includes(sqName)) {
+        const chosen = legalMoves.find((m) => m.from === selectedSq && m.to === sqName);
+        if (chosen) { executeCheckersMove(chosen); return; }
+      }
+
+      const { r, c } = sqToRC(sqName);
+      const piece = ckBoard[r]?.[c];
+      if (piece && piece.color === ckTurn) {
+        const pieceMoves = legalMoves.filter((m) => m.from === sqName);
+        if (pieceMoves.length) {
+          selectedSq = sqName;
+          legalTargets = pieceMoves.map((m) => m.to);
+        } else {
+          selectedSq = null;
+          legalTargets = [];
+          if (legalMoves.some((m) => m.isJump)) document.getElementById('match-status').textContent = '⚠️ Mandatory Jump Available!';
+        }
+      } else {
+        selectedSq = null;
+        legalTargets = [];
+      }
+      renderBoard();
+    };
+
+    function executeCheckersMove(move) {
+      if (!matchStarted) { matchStarted = true; startClockLoop(); }
+      const f = sqToRC(move.from), t = sqToRC(move.to);
+      const piece = ckBoard[f.r][f.c];
+      ckBoard[f.r][f.c] = null;
+      ckBoard[t.r][t.c] = piece;
+      if (move.isJump) ckBoard[move.capR][move.capC] = null;
+
+      let crowned = false;
+      if (!piece.king && ((piece.color === 'w' && t.r === 0) || (piece.color === 'b' && t.r === 7))) {
+        piece.king = true;
+        crowned = true;
+      }
+
+      lastMoveSquares = [move.from, move.to];
+      playMoveClick(move.isJump);
+
+      if (move.isJump && !crowned) {
+        const nextJumps = getCheckersPieceMoves(t.r, t.c, true);
+        if (nextJumps.length > 0) {
+          ckMustJumpFrom = move.to;
+          selectedSq = move.to;
+          legalTargets = nextJumps.map((m) => m.to);
+          renderBoard();
+          broadcastChessState();
+          if (vsBot && ((ckTurn === 'b' && blackPlayer.id === 'BOT') || (ckTurn === 'w' && whitePlayer.id === 'BOT'))) {
+            setTimeout(makeCheckersBotMove, 450);
+          }
+          return;
+        }
+      }
+
+      ckMustJumpFrom = null;
+      selectedSq = null;
+      legalTargets = [];
+      if (crowned) logFeed('👑 <b>KING ME!</b> ' + (piece.color === 'w' ? whitePlayer.name : blackPlayer.name) + ' crowned a King on ' + move.to + '!', true, true);
+
+      ckTurn = ckTurn === 'w' ? 'b' : 'w';
+      const nextLegal = getAllLegalCheckersMoves(ckTurn);
+      renderSeatsAndClocks();
+      renderBoard();
+
+      if (nextLegal.length === 0) {
+        matchOver = true;
+        const winnerColor = ckTurn === 'w' ? 'b' : 'w';
+        const winName = winnerColor === 'w' ? whitePlayer.name : blackPlayer.name;
+        document.getElementById('match-status').textContent = '👑 CHECKERS VICTORY! ' + winName + ' Wins!';
+        logFeed('👑 <b>' + winName + '</b> swept the Checkers board!', true, true);
+        settleMatchCoins(winnerColor);
+        triggerChessSplash('mate', 'KING OF THE BOARD!', winName.toUpperCase() + ' WINS!', 'Total Checkers domination on Take10 -Live Chess™!');
+        broadcastChessState();
+        return;
+      }
+
+      document.getElementById('match-status').textContent = (ckTurn === 'w' ? '🔴 ' + whitePlayer.name : '⬛ ' + blackPlayer.name) + ' to Move';
+      broadcastChessState();
+      if (!matchOver && vsBot && ((ckTurn === 'b' && blackPlayer.id === 'BOT') || (ckTurn === 'w' && whitePlayer.id === 'BOT'))) {
+        setTimeout(makeCheckersBotMove, 480);
+      }
+    }
+
+    function makeCheckersBotMove() {
+      if (boardMode !== 'checkers' || matchOver) return;
+      const legal = getAllLegalCheckersMoves(ckTurn);
+      if (!legal.length) return;
+      executeCheckersMove(legal[Math.floor(Math.random() * legal.length)]);
+    }
+
+    const origRenderBoard = renderBoard;
+    renderBoard = function() {
+      if (boardMode !== 'checkers') return origRenderBoard();
     updateCoinUI(false);
     renderStage();
     renderSeatsAndClocks();
