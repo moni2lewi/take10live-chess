@@ -539,6 +539,12 @@
           }
           renderSeatsAndClocks();
           renderBoard();
+        }) 
+        .on('broadcast', { event: 'chess_stage_sync' }, ({ payload }) => {
+          if (payload && Array.isArray(payload.seats)) {
+            payload.seats.forEach((seat, i) => stageSeats.splice(i, 1, seat));
+            renderStage();
+          }
         })
         .on('broadcast', { event: 'request_chess_state' }, ({ payload }) => {
           if (payload && payload.senderId !== myUserId && (whitePlayer.id === myUserId || blackPlayer.id === myUserId)) {
@@ -674,10 +680,7 @@
     // LIVEKIT FACE-CAMS, VOICE & STAGE SEATS
     let lkRoom = null, localMediaStream = null, camOn = false, micOn = false;
     const remoteMediaStreams = {};
-    const stageSeats = new Array(
-      { id: myUserId, role: 'VIP Host Throne', name: myName, icon: '👑' },
-      null, null, null, null, null
-    );
+    const stageSeats = new Array(null, null, null, null, null, null);
 
     function loadLivekitSdk() {
       if (window.LivekitClient) return Promise.resolve(true);
