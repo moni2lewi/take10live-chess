@@ -680,7 +680,13 @@
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
           },
-          body: JSON.stringify({ roomName: 'CHESS_' + ROOM_CODE, participantName: myName, participantId: myUserId })
+          body: JSON.stringify({
+            room: 'CHESS_' + ROOM_CODE,
+            roomName: 'CHESS_' + ROOM_CODE,
+            participantName: myName,
+            identity: myUserId,
+            participantId: myUserId
+          })
         });
         const data = await res.json();
         if (!res.ok || !data.token) return null;
@@ -715,19 +721,45 @@
     }
 
     async function syncLocalMediaTracks() {
-      const room = await ensureLivekitConnected();
       if (!camOn && !micOn) {
         if (localMediaStream) {
           localMediaStream.getTracks().forEach((t) => t.stop());
           localMediaStream = null;
         }
-        if (room) {
-          await room.localParticipant.setCameraEnabled(false);
-          await room.localParticipant.setMicrophoneEnabled(false);
-        }
         renderStage();
+        if (lkRoom) {
+          await lkRoom.localParticipant.setCameraEnabled(false);
+          await lkRoom.localParticipant.setMicrophoneEnabled(false);
+        }
         return;
       }
+      try {
+        if (!localMediaStream) {
+          localMediaStream = await navigator.mediaDevices.getUserMedia({ video: camOn, audio: micOn });
+        } else {
+          if (camOn && localMediaStream.getVideoTracks().length === 0) {
+            const v = await navigator.mediaDevices.getUserMedia({ video: true });
+            v.getVideoTracks().forEach((t) => localMediaStream.addTrack(t));
+          }
+          if (micOn && localMediaStream.getAudioTracks().length === 0) {
+            const a = await navigator.mediaDevices.getUserMedia({ audio: true });
+            a.getAudioTracks().forEach((t) => localMediaStream.addTrack(t));
+          }
+        }
+        localMediaStream.getVideoTracks().forEach((t) => (t.enabled = camOn));
+        localMediaStream.getAudioTracks().forEach((t) => (t.enabled = micOn));
+        renderStage();
+
+        const room = await ensureLivekitConnected();
+        if (room) {
+          await room.localParticipant.setCameraEnabled(camOn);
+          await room.localParticipant.setMicrophoneEnabled(micOn);
+        }
+      } catch (err) {
+        logFeed('⚠️ Camera/Mic permission blocked by browser.', true);
+        renderStage();
+      }
+    }
       try {
         if (!localMediaStream) {
           localMediaStream = await navigator.mediaDevices.getUserMedia({ video: camOn, audio: micOn });
