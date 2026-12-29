@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!DOCTYPE html> 
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -1377,6 +1377,42 @@
     const origRenderBoard = renderBoard;
     renderBoard = function() {
       if (boardMode !== 'checkers') return origRenderBoard();
+      const boardEl = document.getElementById('chessboard');
+      if (!boardEl) return;
+      boardEl.innerHTML = '';
+      const flip = blackPlayer.id === myUserId && whitePlayer.id !== myUserId;
+      const ranks = flip ? RANKS.slice().reverse() : RANKS;
+      const files = flip ? FILES.slice().reverse() : FILES;
+
+      ranks.forEach((r) => {
+        files.forEach((f) => {
+          const sq = f + r;
+          const { r: rr, c: cc } = sqToRC(sq);
+          const isLight = (rr + cc) % 2 === 0;
+          const piece = ckBoard[rr] ? ckBoard[rr][cc] : null;
+
+          const cell = document.createElement('div');
+          cell.className = 'sq ' + (isLight ? 'light' : 'dark');
+          if (selectedSq === sq) cell.classList.add('selected');
+          if (legalTargets.includes(sq)) cell.classList.add('legal');
+          if (lastMoveSquares.includes(sq)) cell.classList.add('last-move');
+          cell.onclick = () => handleSquareClick(sq);
+
+          if (piece) {
+            const disc = document.createElement('div');
+            disc.style.cssText =
+              'width:74%; height:74%; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900; box-shadow:0 4px 8px rgba(0,0,0,0.65); ' +
+              (piece.color === 'w'
+                ? 'background:radial-gradient(circle at 30% 30%, #f87171, #b91c1c); border:2px solid #fecaca; color:#fde68a;'
+                : 'background:radial-gradient(circle at 30% 30%, #334155, #090d16); border:2px solid #94a3b8; color:#fde68a;');
+            if (piece.king) disc.textContent = '👑';
+            cell.appendChild(disc);
+          }
+          boardEl.appendChild(cell);
+        });
+      });
+    };
+
     updateCoinUI(false);
     renderStage();
     renderSeatsAndClocks();
