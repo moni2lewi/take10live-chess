@@ -507,20 +507,34 @@
         })
         .on('broadcast', { event: 'chess_sync' }, ({ payload }) => {
           if (!payload || payload.senderId === myUserId) return;
+          if (payload.boardMode && typeof boardMode !== 'undefined' && boardMode !== payload.boardMode) {
+            boardMode = payload.boardMode;
+            const tabCh = document.getElementById('tab-chess');
+            const tabCk = document.getElementById('tab-checkers');
+            if (tabCh) tabCh.className = boardMode === 'chess' ? 'btn btn-gold' : 'btn btn-dark';
+            if (tabCk) tabCk.className = boardMode === 'checkers' ? 'btn btn-gold' : 'btn btn-dark';
+          }
           whitePlayer = payload.whitePlayer;
           blackPlayer = payload.blackPlayer;
           whiteSeconds = payload.whiteSeconds;
           blackSeconds = payload.blackSeconds;
           vsBot = payload.vsBot;
+          const botLbl = document.getElementById('bot-toggle-label');
+          if (botLbl) botLbl.textContent = vsBot ? 'ON' : 'OFF';
           lastMoveSquares = payload.lastMoveSquares || new Array();
-          if (chessEngine && payload.fen) chessEngine.load(payload.fen);
+          if (boardMode === 'checkers' && payload.ckBoard) {
+            ckBoard = payload.ckBoard;
+            ckTurn = payload.ckTurn || 'w';
+            ckMustJumpFrom = payload.ckMustJumpFrom || null;
+          } else if (chessEngine && payload.fen) {
+            chessEngine.load(payload.fen);
+          }
           renderSeatsAndClocks();
           renderBoard();
         })
-        .on('broadcast', { event: 'chess_stage_sync' }, ({ payload }) => {
-          if (payload && Array.isArray(payload.seats)) {
-            payload.seats.forEach((seat, i) => stageSeats.splice(i, 1, seat));
-            renderStage();
+        .on('broadcast', { event: 'request_chess_state' }, ({ payload }) => {
+          if (payload && payload.senderId !== myUserId && (whitePlayer.id === myUserId || blackPlayer.id === myUserId)) {
+            broadcastChessState();
           }
         })
         .on('broadcast', { event: 'chess_splash' }, ({ payload }) => {
@@ -528,9 +542,10 @@
         })
         .subscribe(async (status) => {
           if (status === 'SUBSCRIBED') {
-            await roomChannel.track({ id: myUserId, name: myName, joinedAt: Date.now() });
-          }
-        });
+          await roomChannel.track({ id: myUserId, name: myName, joinedAt: Date.now() });
+          roomChannel.send({ type: 'broadcast', event: 'request_chess_state', payload: { senderId: myUserId } });  
+          } 
+         });
     }
 
     async function syncCoinsToSupabase() {
@@ -977,7 +992,11 @@
         event: 'chess_sync',
         payload: {
           senderId: myUserId,
+          boardMode: typeof boardMode !== 'undefined' ? boardMode : 'chess',
           fen: chessEngine.fen(),
+          ckBoard: typeof ckBoard !== 'undefined' ? ckBoard : null,
+          ckTurn: typeof ckTurn !== 'undefined' ? ckTurn : 'w',
+          ckMustJumpFrom: typeof ckMustJumpFrom !== 'undefined' ? ckMustJumpFrom : null,
           whitePlayer,
           blackPlayer,
           whiteSeconds,
