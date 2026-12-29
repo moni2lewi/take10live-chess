@@ -519,6 +519,11 @@
           whiteSeconds = payload.whiteSeconds;
           blackSeconds = payload.blackSeconds;
           vsBot = payload.vsBot;
+          if (payload.matchStarted && !matchStarted) {
+            matchStarted = true;
+            startClockLoop();
+          }
+          matchOver = Boolean(payload.matchOver);
           const botLbl = document.getElementById('bot-toggle-label');
           if (botLbl) botLbl.textContent = vsBot ? 'ON' : 'OFF';
           lastMoveSquares = payload.lastMoveSquares || new Array();
@@ -526,8 +531,11 @@
             ckBoard = payload.ckBoard;
             ckTurn = payload.ckTurn || 'w';
             ckMustJumpFrom = payload.ckMustJumpFrom || null;
+            document.getElementById('match-status').textContent = (ckTurn === 'w' ? '🔴 ' + whitePlayer.name : '⬛ ' + blackPlayer.name) + ' to Move';
           } else if (chessEngine && payload.fen) {
             chessEngine.load(payload.fen);
+            evaluatePostMove();
+            return;
           }
           renderSeatsAndClocks();
           renderBoard();
