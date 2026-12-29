@@ -410,7 +410,7 @@
                 <div id="cam-box-white" style="width:68px; height:52px; background:#060913; border:1px solid #f59e0b; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:1.3rem;">⬜</div>
                 <div>
                   <div style="font-size:0.72rem; color:#fde68a; font-weight:800;">⬜ WHITE / RED</div>
-                  <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-white">MoHLuv</div>
+                  <div style="font-size:0.95rem; font-weight:900; color:#fff;" id="name-white">Open Seat</div>
                   <button type="button" class="btn btn-dark" style="margin-top:4px; padding:4px 10px; font-size:0.74rem;" onclick="claimChessColor('w')">Sit White</button>
                 </div>
               </div>
@@ -460,7 +460,7 @@
     let myUserId = sessionStorage.getItem('t10c_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
     sessionStorage.setItem('t10c_uid', myUserId);
 
-    let myName = localStorage.getItem('take10_stage_name') || localStorage.getItem('t10p_name') || 'MoHLuv';
+    let myName = localStorage.getItem('take10_stage_name') || localStorage.getItem('t10p_name') || ('Guest_' + Math.floor(1000 + Math.random() * 9000));
     let myCoins = Number(localStorage.getItem('take10_coins') || localStorage.getItem('t10p_coins') || 5000);
     let splashStep = 0;
 
