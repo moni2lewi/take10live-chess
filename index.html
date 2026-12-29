@@ -760,30 +760,6 @@
         renderStage();
       }
     }
-      try {
-        if (!localMediaStream) {
-          localMediaStream = await navigator.mediaDevices.getUserMedia({ video: camOn, audio: micOn });
-        } else {
-          if (camOn && localMediaStream.getVideoTracks().length === 0) {
-            const v = await navigator.mediaDevices.getUserMedia({ video: true });
-            v.getVideoTracks().forEach((t) => localMediaStream.addTrack(t));
-          }
-          if (micOn && localMediaStream.getAudioTracks().length === 0) {
-            const a = await navigator.mediaDevices.getUserMedia({ audio: true });
-            a.getAudioTracks().forEach((t) => localMediaStream.addTrack(t));
-          }
-        }
-        localMediaStream.getVideoTracks().forEach((t) => (t.enabled = camOn));
-        localMediaStream.getAudioTracks().forEach((t) => (t.enabled = micOn));
-        if (room) {
-          await room.localParticipant.setCameraEnabled(camOn);
-          await room.localParticipant.setMicrophoneEnabled(micOn);
-        }
-      } catch (err) {
-        logFeed('⚠️ Camera/Mic permission blocked by browser.', true);
-      }
-      renderStage();
-    }
 
     async function toggleChessCam() {
       camOn = !camOn;
