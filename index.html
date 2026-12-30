@@ -1281,6 +1281,7 @@
     let ckBoard = [];
     let ckTurn = 'w';
     let ckMustJumpFrom = null;
+    let ckHistory = [];
 
     function switchBoardMode(mode) {
       boardMode = mode;
@@ -1361,6 +1362,7 @@
         initCheckersBoard();
         document.getElementById('match-status').textContent = '🔴 ' + whitePlayer.name + ' (Red) to Move';
         document.getElementById('move-history').textContent = '1. Checkers match ready — Red moves first!';
+        ckHistory = [];
         renderSeatsAndClocks();
         renderBoard();
         if (broadcast) broadcastChessState();
