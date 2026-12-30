@@ -948,16 +948,26 @@
 
     function claimChessColor(color) {
       if (color === 'w') {
-        whitePlayer = { id: myUserId, name: myName };
-        if (blackPlayer.id === myUserId) blackPlayer = vsBot ? { id: 'BOT', name: 'Take10 Chess Bot' } : { id: 'OPEN', name: 'Open Seat' };
+        if (whitePlayer.id === myUserId) {
+          whitePlayer = { id: 'OPEN', name: 'Open Seat' };
+          matchStarted = false;
+        } else {
+          whitePlayer = { id: myUserId, name: myName };
+          if (blackPlayer.id === myUserId) blackPlayer = vsBot ? { id: 'BOT', name: 'Take10 Chess Bot' } : { id: 'OPEN', name: 'Open Seat' };
+        }
       } else {
-        blackPlayer = { id: myUserId, name: myName };
-        if (whitePlayer.id === myUserId) whitePlayer = { id: 'OPEN', name: 'Open Seat' };
+        if (blackPlayer.id === myUserId) {
+          blackPlayer = vsBot ? { id: 'BOT', name: 'Take10 Chess Bot' } : { id: 'OPEN', name: 'Open Seat' };
+          matchStarted = false;
+        } else {
+          blackPlayer = { id: myUserId, name: myName };
+          if (whitePlayer.id === myUserId) whitePlayer = { id: 'OPEN', name: 'Open Seat' };
+        }
       }
       renderSeatsAndClocks();
       broadcastChessState();
-      if (vsBot && whitePlayer.id === 'BOT' && chessEngine && chessEngine.turn() === 'w') {
-        setTimeout(makeBotMove, 500);
+      if (vsBot && whitePlayer.id === 'BOT' && !matchOver && ((typeof boardMode !== 'undefined' && boardMode === 'checkers' && ckTurn === 'w') || ((typeof boardMode === 'undefined' || boardMode !== 'checkers') && chessEngine && chessEngine.turn() === 'w'))) {
+        setTimeout(() => (typeof boardMode !== 'undefined' && boardMode === 'checkers' ? makeCheckersBotMove() : makeBotMove()), 500);
       }
     }
 
