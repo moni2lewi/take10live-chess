@@ -1097,6 +1097,21 @@
       }
     }
 
+    function addWhiteBot() {
+      vsBot = true;
+      const botLbl = document.getElementById('bot-toggle-label');
+      if (botLbl) botLbl.textContent = 'ON';
+      whitePlayer = { id: 'BOT', name: 'Take10 Chess Bot' };
+      if (blackPlayer.id === 'BOT') blackPlayer = { id: 'OPEN', name: 'Open Seat' };
+      renderSeatsAndClocks();
+      broadcastChessState();
+      if (typeof boardMode !== 'undefined' && boardMode === 'checkers' && ckTurn === 'w') {
+        setTimeout(makeCheckersBotMove, 500);
+      } else if ((typeof boardMode === 'undefined' || boardMode !== 'checkers') && chessEngine && chessEngine.turn() === 'w') {
+        setTimeout(makeBotMove, 500);
+      }
+    }
+
     function renderSeatsAndClocks() {
       document.getElementById('name-white').textContent = whitePlayer.name;
       document.getElementById('name-black').textContent = blackPlayer.name;
@@ -1107,11 +1122,56 @@
       cw.classList.toggle('low-time', whiteSeconds <= 15);
       cb.classList.toggle('low-time', blackSeconds <= 15);
 
-      const turn = chessEngine ? chessEngine.turn() : 'w';
+      const btnW = document.querySelector('#card-white button');
+      if (btnW) {
+        if (whitePlayer.id === myUserId) {
+          btnW.textContent = 'Leave Table';
+          btnW.style.background = '#7f1d1d';
+          btnW.style.borderColor = '#ef4444';
+          btnW.style.color = '#fecaca';
+        } else {
+          btnW.textContent = 'Sit White';
+          btnW.style.background = '';
+          btnW.style.borderColor = '';
+          btnW.style.color = '';
+        }
+      }
+
+      let botWhiteBtn = document.getElementById('btn-white-bot');
+      if (!botWhiteBtn && btnW && btnW.parentElement) {
+        botWhiteBtn = document.createElement('button');
+        botWhiteBtn.id = 'btn-white-bot';
+        botWhiteBtn.type = 'button';
+        botWhiteBtn.className = 'btn btn-dark';
+        botWhiteBtn.style.cssText = 'margin-top:4px; margin-left:6px; padding:4px 8px; font-size:0.74rem;';
+        botWhiteBtn.textContent = '🤖 Add Bot';
+        botWhiteBtn.onclick = addWhiteBot;
+        btnW.parentElement.appendChild(botWhiteBtn);
+      }
+      if (botWhiteBtn) {
+        botWhiteBtn.style.display = (whitePlayer.id === 'OPEN') ? 'inline-block' : 'none';
+      }
+
+      const btnB = document.querySelector('#card-black button');
+      if (btnB) {
+        if (blackPlayer.id === myUserId) {
+          btnB.textContent = 'Leave Table';
+          btnB.style.background = '#7f1d1d';
+          btnB.style.borderColor = '#ef4444';
+          btnB.style.color = '#fecaca';
+        } else {
+          btnB.textContent = 'Sit Black';
+          btnB.style.background = '';
+          btnB.style.borderColor = '';
+          btnB.style.color = '';
+        }
+      }
+
+      const turn = (typeof boardMode !== 'undefined' && boardMode === 'checkers') ? ckTurn : (chessEngine ? chessEngine.turn() : 'w');
       document.getElementById('card-white').classList.toggle('active-clock', turn === 'w' && !matchOver);
       document.getElementById('card-black').classList.toggle('active-clock', turn === 'b' && !matchOver);
 
-      if (chessEngine) {
+      if (chessEngine && (typeof boardMode === 'undefined' || boardMode !== 'checkers')) {
         const hist = chessEngine.history();
         if (!hist.length) {
           document.getElementById('move-history').textContent = '1. Waiting for opening move...';
